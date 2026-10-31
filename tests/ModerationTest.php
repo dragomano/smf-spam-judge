@@ -235,6 +235,25 @@ final class ModerationTest
         Assert::count($GLOBALS['spam_judge_errors'], 1);
     }
 
+    public function failsOpenWhenCurlInitFails(): void
+    {
+        Environment::reset();
+
+        $GLOBALS['modSettings'] = [
+            'spam_judge_gateway_url' => 'http://127.0.0.1:1',
+            'spam_judge_api_key'     => 'secret',
+        ];
+
+        $GLOBALS['spam_judge_force_curl_fail'] = true;
+
+        try {
+            Assert::null($this->classify('content'));
+            Assert::same($GLOBALS['spam_judge_errors'][0], 'Spam Judge: curl init failure');
+        } finally {
+            $GLOBALS['spam_judge_force_curl_fail'] = false;
+        }
+    }
+
     public function failsOpenOnNonSuccessfulHttpStatus(): void
     {
         Environment::reset();

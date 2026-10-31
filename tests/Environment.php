@@ -20,6 +20,7 @@ namespace {
 	if (! function_exists('loadLanguage')) {
 		function loadLanguage(string $language): void
 		{
+			$GLOBALS['spam_judge_languages'][] = $language;
 		}
 	}
 
@@ -118,6 +119,8 @@ namespace Tests {
 			$GLOBALS['spam_judge_inserts']           = [];
 			$GLOBALS['spam_judge_queries']           = [];
 			$GLOBALS['spam_judge_db_rows']           = [];
+			$GLOBALS['spam_judge_db_frees']          = [];
+			$GLOBALS['spam_judge_languages']         = [];
 			$GLOBALS['spam_judge_prepared_settings'] = null;
 			$GLOBALS['spam_judge_general_settings']  = null;
 			$GLOBALS['spam_judge_gateway_routers']   = [];
@@ -137,6 +140,7 @@ namespace Tests {
 					return array_shift($GLOBALS['spam_judge_db_rows']);
 				},
 				'db_free_result' => static function (): void {
+					$GLOBALS['spam_judge_db_frees'][] = true;
 				},
 			];
 
@@ -222,23 +226,44 @@ namespace Tests {
 
 			file_put_contents($router, $routerBody);
 
-			$port = random_int(20000, 40000);
 			$null = DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null';
 
-			// Array form skips the shell wrapper, so $process is the PHP server itself on
-			// every platform and proc_terminate() can reliably shut it down afterward.
-			$process = proc_open(
-				[PHP_BINARY, '-S', '127.0.0.1:' . $port, $router],
-				[1 => ['file', $null, 'w'], 2 => ['file', $null, 'w']],
-				$pipes,
-			);
+			$process = null;
+
+			// Pick a port that is not already accepting connections (e.g. a leftover
+			// gateway from a crashed/aborted run) so requests never hit a stale server.
+			// If the port is occupied or the server fails to start, just try another one.
+			// stream_socket_server() attempts to bind and fails immediately if the address
+			// is taken — unlike fsockopen(), which on some Windows setups blocks until the
+			// connect timeout even for free ports.
+			for ($attempt = 0; $attempt < 25; $attempt++) {
+				$port = random_int(20000, 40000);
+
+				$probe = @stream_socket_server('tcp://127.0.0.1:' . $port, $probeErrno, $probeErrstr);
+				if ($probe === false) {
+					continue; // Port occupied — try the next one.
+				}
+
+				fclose($probe); // Port is free — use it.
+
+				$candidate = proc_open(
+					[PHP_BINARY, '-S', '127.0.0.1:' . $port, $router],
+					[1 => ['file', $null, 'w'], 2 => ['file', $null, 'w']],
+					$pipes,
+				);
+
+				if (is_resource($candidate)) {
+					$process = $candidate;
+					break;
+				}
+			}
 
 			if (! is_resource($process)) {
 				throw new RuntimeException('Unable to start test gateway.');
 			}
 
-			for ($attempt = 0; $attempt < 20; $attempt++) {
-				$socket = @fsockopen('127.0.0.1', $port);
+			for ($attempt = 0; $attempt < 100; $attempt++) {
+				$socket = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.5);
 
 				if ($socket !== false) {
 					fclose($socket);
@@ -256,7 +281,24 @@ namespace Tests {
 		public static function stopGateway(mixed $process): void
 		{
 			if (is_resource($process)) {
+				// Give the server a short moment to exit on its own before resorting to
+				// a force-kill. Spawning `taskkill` for every gateway is expensive on
+				// Windows, so only fall back to it when the process is still alive.
 				proc_terminate($process);
+
+				$status = proc_get_status($process);
+
+				for ($i = 0; $i < 3 && ! empty($status['running']); $i++) {
+					usleep(10_000);
+					$status = proc_get_status($process);
+				}
+
+				if (! empty($status['running'])) {
+					if (DIRECTORY_SEPARATOR === '\\' && ! empty($status['pid'])) {
+						@exec(sprintf('taskkill /F /T /PID %d 2>NUL', (int) $status['pid']));
+					}
+				}
+
 				proc_close($process);
 			}
 
@@ -274,6 +316,25 @@ namespace Tests {
 
 			$GLOBALS['spam_judge_gateway_routers'] = [];
 			$GLOBALS['spam_judge_gateway_captures'] = [];
+		}
+	}
+}
+
+namespace Bugo\SpamJudge\Http {
+
+	// Test-only shim that lets suites force a failed curl_init() without touching
+	// production code. It delegates to the real cURL handle unless the global
+	// flag is set, so the rest of the suite behaves exactly as before.
+	if (! function_exists(__NAMESPACE__ . '\curl_init')) {
+		function curl_init(?string $url = null): \CurlHandle|false
+		{
+			global $spam_judge_force_curl_fail;
+
+			if (! empty($spam_judge_force_curl_fail)) {
+				return false;
+			}
+
+			return \curl_init($url);
 		}
 	}
 }

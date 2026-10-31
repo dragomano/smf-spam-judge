@@ -29,8 +29,17 @@ final class AdminTest
 
         Assert::same($GLOBALS['modSettings']['spam_judge_model'], 'jev-latest');
         Assert::same($GLOBALS['modSettings']['spam_judge_spam_threshold'], 0.95);
-        Assert::same($config[0], ['check', 'spam_judge_enabled']);
-        Assert::same($config[8][1], 'spam_judge_restricted_group');
+        Assert::same($config, [
+            ['check', 'spam_judge_enabled'],
+            ['select', 'spam_judge_api_type', ApiType::options()],
+            ['text', 'spam_judge_gateway_url', 60],
+            ['text', 'spam_judge_api_key', 60],
+            ['text', 'spam_judge_model', 60],
+            ['float', 'spam_judge_spam_threshold', 'step' => 0.01, 'max' => 1],
+            ['check', 'spam_judge_check_first_post'],
+            ['int', 'spam_judge_post_threshold'],
+            ['select', 'spam_judge_restricted_group', [0 => 'None']],
+        ]);
     }
 
     public function settingsPreparesContextWhenNotSaving(): void
@@ -47,6 +56,7 @@ final class AdminTest
         Assert::same($GLOBALS['context']['page_title'], 'Spam Judge');
         Assert::same($GLOBALS['txt']['spam_judge_enabled'], 'Enable Spam Judge');
         Assert::same($GLOBALS['context']['settings_title'], 'Settings');
+        Assert::same($GLOBALS['context']['post_url'], 'https://example.test/index.php?action=admin;area=spamjudge;save;sa=settings');
         Assert::notBlank($GLOBALS['spam_judge_prepared_settings']);
     }
 
@@ -72,6 +82,7 @@ final class AdminTest
         Assert::same($GLOBALS['context']['admin']['tab_data']['tabs']['logs']['description'], 'Logs description for Spam Judge');
         Assert::same($GLOBALS['context']['sub_template'], 'show_list');
         Assert::same($GLOBALS['context']['default_list'], 'spam_judge_logs_list');
+        Assert::notBlank($GLOBALS['spam_judge_general_settings']);
     }
 
     public function listMethodsReadRowsAndCountFromDatabase(): void
@@ -84,6 +95,8 @@ final class AdminTest
 
         $GLOBALS['spam_judge_db_rows'] = [['total' => 3]];
         Assert::same($judge->listGetCount(), 3);
+
+        Assert::count($GLOBALS['spam_judge_db_frees'], 2);
     }
 
     public function adminAreasRegistersSpamJudgeSection(): void
@@ -102,6 +115,9 @@ final class AdminTest
         Assert::same($admin_areas['config']['areas']['spamjudge']['label'], 'Spam Judge');
         Assert::same($admin_areas['config']['areas']['spamjudge']['icon'], 'security');
         Assert::same($admin_areas['config']['areas']['spamjudge']['subsections']['logs'], ['Logs']);
+        Assert::same($admin_areas['config']['areas']['spamjudge']['subsections']['settings'], ['Settings']);
+        Assert::same(is_callable($admin_areas['config']['areas']['spamjudge']['function']), true);
+        Assert::same($GLOBALS['spam_judge_languages'], ['SpamJudge/']);
     }
 
     public function mainFallsBackToSettingsSubAction(): void
@@ -180,5 +196,32 @@ final class AdminTest
         Assert::same($GLOBALS['modSettings']['spam_judge_model'], 'gpt-6-luna');
         Assert::same($config[1][2]['system_one'], 'TypeSafe System One');
         Assert::same($config[1][2]['openai'], 'OpenAI Decisions');
+    }
+
+    public function buildsLogsListConfig(): void
+    {
+        Environment::reset();
+        $GLOBALS['sourcedir'] = sys_get_temp_dir();
+
+        file_put_contents($GLOBALS['sourcedir'] . '/Subs-List.php', '<?php');
+
+        $GLOBALS['context']   = [];
+        $GLOBALS['scripturl'] = 'https://example.test/index.php';
+
+        (new Integration())->logs();
+
+        $list = $GLOBALS['spam_judge_list'];
+
+        Assert::same($list['id'], 'spam_judge_logs_list');
+        Assert::same($list['title'], 'Logs');
+        Assert::same($list['no_items_label'], 'No items');
+        Assert::same($list['items_per_page'], 20);
+        Assert::same($list['base_href'], 'https://example.test/index.php?action=admin;area=spamjudge;sa=logs');
+        Assert::same($list['default_sort_col'], 'time');
+        Assert::same(array_keys($list['columns']), ['time', 'type', 'member', 'verdict', 'action']);
+        Assert::same($list['columns']['type']['data']['db'], 'action_type');
+        Assert::same(is_callable($list['columns']['member']['data']['function']), true);
+        Assert::same(is_callable($list['get_items']['function']), true);
+        Assert::same(is_callable($list['get_count']['function']), true);
     }
 }

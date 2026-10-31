@@ -148,4 +148,48 @@ final class HooksTest
 
         Assert::same($GLOBALS['spam_judge_inserts'], []);
     }
+
+    public function skipsEmptyRegistrationEvenWhenGatewayWouldClassify(): void
+    {
+        Environment::reset();
+
+        [$process, $url] = Environment::startGateway('spam');
+
+        $GLOBALS['modSettings'] = [
+            'spam_judge_enabled'        => 1,
+            'spam_judge_gateway_url'    => $url,
+            'spam_judge_api_key'        => 'secret',
+            'spam_judge_spam_threshold' => 0.95,
+        ];
+
+        (new Integration())->onRegister([], [], 42);
+
+        Environment::stopGateway($process);
+
+        Assert::same($GLOBALS['spam_judge_inserts'], []);
+        Assert::same($GLOBALS['spam_judge_errors'], []);
+    }
+
+    public function skipsPostPastThresholdEvenWhenGatewayWouldClassify(): void
+    {
+        Environment::reset();
+
+        [$process, $url] = Environment::startGateway('spam');
+
+        $GLOBALS['modSettings'] = [
+            'spam_judge_enabled'          => 1,
+            'spam_judge_check_first_post' => 1,
+            'spam_judge_post_threshold'   => 3,
+            'spam_judge_gateway_url'      => $url,
+            'spam_judge_api_key'          => 'secret',
+        ];
+
+        $GLOBALS['user_info'] = ['posts' => 4];
+
+        (new Integration())->onPost(['body' => 'message'], [], ['id' => 42]);
+
+        Environment::stopGateway($process);
+
+        Assert::same($GLOBALS['spam_judge_inserts'], []);
+    }
 }

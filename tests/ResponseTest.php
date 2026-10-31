@@ -108,6 +108,8 @@ final class ResponseTest
     #[DataSet(['system_one', '{"answers": []}', InvalidAnswerException::class], 'classification answer not found')]
     #[DataSet(['system_one', '{"answers":{"classification":{"type":"choice","choice":"spam","probabilities":{"ham":0,"spam":1}}}}', InvalidProbabilitiesException::class], 'missing probability')]
     #[DataSet(['system_one', '{"answers":{"classification":{"type":"choice","choice":"spam","probabilities":{"ham":0,"spam":1.1,"review":0}}}}', InvalidProbabilitiesException::class], 'probability above one')]
+    #[DataSet(['system_one', '{"answers":{"classification":{"type":"choice","choice":"spam"}}}', InvalidProbabilitiesException::class], 'missing probabilities')]
+    #[DataSet(['system_one', '{"answers":{"classification":{"type":"choice","choice":"spam","probabilities":[]}}}', InvalidProbabilitiesException::class], 'empty probabilities')]
     #[DataSet(['openai', '{"answers": "x"}', InvalidResponseException::class], 'answers is not an array')]
     #[DataSet(['openai', '{"answers":[[{"name":"classification","type":"other","choice":"spam","probabilities":[{"value":"spam","probability":1}]}]]}', InvalidAnswerException::class], 'unsupported answer type (not choice)')]
     #[DataSet(['openai', '{"answers":[[{"name":"other","type":"choice","choice":"spam","probabilities":[{"value":"spam","probability":1}]}]]}', InvalidAnswerException::class], 'classification answer not found in list')]
