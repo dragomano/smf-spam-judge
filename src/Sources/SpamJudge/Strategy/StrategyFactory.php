@@ -14,8 +14,10 @@ namespace Bugo\SpamJudge\Strategy;
 use Bugo\SpamJudge\ApiType;
 use Bugo\SpamJudge\Http\HttpClient;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 final readonly class StrategyFactory
 {

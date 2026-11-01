@@ -13,8 +13,10 @@ namespace Bugo\SpamJudge\Http;
 
 use JsonException;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 final class HttpClient
 {

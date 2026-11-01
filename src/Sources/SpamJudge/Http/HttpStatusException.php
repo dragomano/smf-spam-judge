@@ -11,8 +11,10 @@
 
 namespace Bugo\SpamJudge\Http;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 final class HttpStatusException extends HttpClientException
 {

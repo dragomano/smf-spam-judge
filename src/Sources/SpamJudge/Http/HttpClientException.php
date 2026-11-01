@@ -13,8 +13,10 @@ namespace Bugo\SpamJudge\Http;
 
 use RuntimeException;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 class HttpClientException extends RuntimeException
 {

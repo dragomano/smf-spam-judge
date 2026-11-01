@@ -13,8 +13,10 @@ namespace Bugo\SpamJudge;
 
 use Bugo\SpamJudge\Strategy\Result;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 final class Integration
 {

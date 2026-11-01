@@ -11,8 +11,10 @@
 
 namespace Bugo\SpamJudge;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 final readonly class ErrorLogger
 {

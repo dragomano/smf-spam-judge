@@ -14,8 +14,10 @@ namespace Bugo\SpamJudge\Strategy;
 use Bugo\SpamJudge\Http\HttpClient;
 use JsonException;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 abstract class AbstractStrategy implements StrategyInterface
 {

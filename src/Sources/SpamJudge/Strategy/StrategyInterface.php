@@ -11,8 +11,10 @@
 
 namespace Bugo\SpamJudge\Strategy;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 interface StrategyInterface
 {

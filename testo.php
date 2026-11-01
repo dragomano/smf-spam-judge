@@ -8,7 +8,7 @@ use Testo\Codecov\Config\CoverageLevel;
 use Testo\Codecov\Report\CloverReport;
 
 return new ApplicationConfig(
-	src: ['src'],
+	src: ['src/Sources/SpamJudge'],
 	plugins: [
 		new CodecovPlugin(
 			level: CoverageLevel::Line,

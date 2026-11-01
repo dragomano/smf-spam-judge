@@ -22,8 +22,10 @@ use Bugo\SpamJudge\Strategy\Result;
 use Bugo\SpamJudge\Strategy\StrategyFactory;
 use JsonException;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 final readonly class Classifier
 {

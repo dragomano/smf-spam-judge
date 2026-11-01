@@ -13,8 +13,10 @@ namespace Bugo\SpamJudge\Strategy;
 
 use RuntimeException;
 
+// @codeCoverageIgnoreStart
 if (! defined('SMF'))
 	die('No direct access...');
+// @codeCoverageIgnoreEnd
 
 class InvalidResponseException extends RuntimeException
 {
