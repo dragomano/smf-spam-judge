@@ -16,6 +16,4 @@ if (! defined('SMF'))
 	die('No direct access...');
 // @codeCoverageIgnoreEnd
 
-final class InvalidProbabilitiesException extends InvalidResponseException
-{
-}
+final class InvalidProbabilitiesException extends InvalidResponseException {}

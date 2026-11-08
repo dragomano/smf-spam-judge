@@ -48,8 +48,6 @@ final class HttpClient
 		$error    = curl_error($ch);
 		$status   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-		curl_close($ch);
-
 		if ($response === false) {
 			throw new HttpClientException($error);
 		}

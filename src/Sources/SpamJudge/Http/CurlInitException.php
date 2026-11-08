@@ -16,6 +16,4 @@ if (! defined('SMF'))
 	die('No direct access...');
 // @codeCoverageIgnoreEnd
 
-final class CurlInitException extends HttpClientException
-{
-}
+final class CurlInitException extends HttpClientException {}

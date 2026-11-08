@@ -73,6 +73,13 @@ namespace {
 		}
 	}
 
+	if (! function_exists('timeformat')) {
+		function timeformat(int $log_time, bool|string $show_today = true, ?string $tzid = null): string
+		{
+			return (string) $log_time;
+		}
+	}
+
 	require_once __DIR__ . '/../vendor/autoload.php';
 }
 

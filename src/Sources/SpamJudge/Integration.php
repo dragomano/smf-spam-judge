@@ -267,7 +267,10 @@ final class Integration
 				],
 				'verdict' => [
 					'header' => ['value' => $txt['spam_judge_verdict']],
-					'data'   => ['function' => static fn($row) => htmlspecialchars($row['verdict']) . ' — ' . htmlspecialchars($row['probabilities'])],
+					'data'   => [
+						'function' => static fn($row) => htmlspecialchars($row['verdict']) . ' — ' . htmlspecialchars($row['probabilities']),
+						'class'    => 'word_break',
+					],
 				],
 				'action' => [
 					'header' => ['value' => $txt['spam_judge_action']],
@@ -291,7 +294,10 @@ final class Integration
 			FROM {db_prefix}spam_judge_logs
 			ORDER BY $sort
 			LIMIT {int:start}, {int:items}",
-			['start' => $start, 'items' => $items]
+			[
+				'start' => $start,
+				'items' => $items,
+			],
 		);
 
 		$rows = [];
@@ -364,7 +370,7 @@ final class Integration
 			[
 				'group'  => $groupID,
 				'member' => $memberID,
-			]
+			],
 		);
 	}
 
@@ -379,7 +385,7 @@ final class Integration
 			[
 				'approved' => 0,
 				'msg'      => $msgID,
-			]
+			],
 		);
 	}
 
@@ -421,7 +427,7 @@ final class Integration
 				json_encode($probabilities),
 				$action,
 			],
-			['id_log']
+			['id_log'],
 		);
 	}
 
@@ -435,7 +441,7 @@ final class Integration
 			SELECT id_group, group_name
 			FROM {db_prefix}membergroups
 			WHERE id_group NOT IN (1, 3)
-			ORDER BY group_name'
+			ORDER BY group_name',
 		);
 
 		while ($row = $smcFunc['db_fetch_assoc']($query)) {

@@ -18,6 +18,4 @@ if (! defined('SMF'))
 	die('No direct access...');
 // @codeCoverageIgnoreEnd
 
-class HttpClientException extends RuntimeException
-{
-}
+class HttpClientException extends RuntimeException {}

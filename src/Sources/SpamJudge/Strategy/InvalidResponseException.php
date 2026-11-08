@@ -18,6 +18,4 @@ if (! defined('SMF'))
 	die('No direct access...');
 // @codeCoverageIgnoreEnd
 
-class InvalidResponseException extends RuntimeException
-{
-}
+class InvalidResponseException extends RuntimeException {}
