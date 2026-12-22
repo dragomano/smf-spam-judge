@@ -174,11 +174,17 @@ final class AdminTest
         $GLOBALS['context']             = [];
         $GLOBALS['txt']                += ['settings' => 'Settings'];
         $GLOBALS['scripturl']           = 'https://example.test/index.php';
-        $GLOBALS['spam_judge_db_rows']  = [['id_group' => 2, 'group_name' => 'Members']];
+        $GLOBALS['spam_judge_db_rows']  = [['id_group' => 7, 'group_name' => 'Restricted']];
 
         $config = (new Integration())->settings(true);
 
-        Assert::same($config[8][2][2], 'Members');
+        Assert::same($config[8][2], [0 => 'None', 7 => 'Restricted']);
+
+        $query = $GLOBALS['spam_judge_queries'][0];
+
+        Assert::same(str_contains($query['query'], 'min_posts = {int:min_posts}'), true);
+        Assert::same(str_contains($query['query'], 'id_group NOT IN ({array_int:excluded_groups})'), true);
+        Assert::same($query['params'], ['min_posts' => -1, 'excluded_groups' => [1, 2, 3]]);
     }
 
     public function settingsDefaultModelFollowsApiType(): void

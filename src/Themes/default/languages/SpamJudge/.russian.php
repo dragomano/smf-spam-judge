@@ -15,6 +15,7 @@ $txt['spam_judge_api_key']          = 'API-ключ шлюза';
 $txt['spam_judge_model']            = 'Модель';
 $txt['spam_judge_spam_threshold']   = 'Порог уверенности в спаме (0–1)';
 $txt['spam_judge_check_first_post'] = 'Также проверять первые сообщения новых участников';
+$txt['spam_judge_check_first_post_desc'] = 'Чтобы задерживать спам до одобрения, включите премодерацию сообщений в SMF.';
 $txt['spam_judge_post_threshold']   = 'Считать участника «новым» до этого числа сообщений';
 $txt['spam_judge_restricted_group'] = 'Ограничивающая группа для подозрительных аккаунтов';
 $txt['spam_judge_no_group']         = '— не выбрано, не ограничивать —';

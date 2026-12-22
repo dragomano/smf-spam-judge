@@ -79,11 +79,19 @@ final class ModerationTest
             'spam_judge_spam_threshold'   => 0.95,
         ];
 
+        $GLOBALS['smcFunc']['db_affected_rows'] = static fn(): int => 1;
+
         (new Integration())->onRegister(['username' => 'bot', 'email' => 'bot@example.com'], [], 42);
 
         Environment::stopGateway($process);
 
-        Assert::same($GLOBALS['spam_judge_queries'][0]['params'], ['group' => 7, 'member' => 42]);
+        Assert::same($GLOBALS['spam_judge_queries'][0]['params'], [
+            'min_posts'       => -1,
+            'excluded_groups' => [1, 2, 3],
+            'group'           => 7,
+            'member'          => 42,
+        ]);
+
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][1], 'registration');
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'restricted');
     }
@@ -149,13 +157,23 @@ final class ModerationTest
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'none');
     }
 
-    public function unapprovesConfidentSpamFirstPostAndLogsStrippedContent(): void
-    {
+    #[DataSet(['spam', 1, 1, 0, 'unapproved'], 'spam held before insert')]
+    #[DataSet(['spam', 0, 1, 1, 'none'], 'post moderation disabled')]
+    #[DataSet(['spam', 1, 0, 0, 'none'], 'already held by SMF')]
+    #[DataSet(['ham', 1, 1, 1, 'none'], 'ham stays approved')]
+    public function appliesPostModerationBeforeInsert(
+        string $verdict,
+        int $postModeration,
+        int $initialApproval,
+        int $expectedApproval,
+        string $expectedAction,
+    ): void {
         Environment::reset();
 
-        [$process, $url] = Environment::startGateway('spam');
+        [$process, $url] = Environment::startGateway($verdict);
 
         $GLOBALS['modSettings'] = [
+            'postmod_active'              => $postModeration,
             'spam_judge_enabled'          => 1,
             'spam_judge_check_first_post' => 1,
             'spam_judge_post_threshold'   => 1,
@@ -165,14 +183,25 @@ final class ModerationTest
 
         $GLOBALS['user_info'] = ['posts' => 1, 'username' => 'bot', 'email' => 'bot@example.com'];
 
-        (new Integration())->onPost(['id' => 99, 'body' => '<b>Buy now</b>'], [], ['id' => 42]);
+        $msgOptions        = ['body' => '<b>Buy now</b>', 'approved' => $initialApproval];
+        $messageParameters = [$msgOptions['body'], $initialApproval, 'test'];
+
+        (new Integration())->onPost(
+            $msgOptions,
+            [],
+            ['id' => 42],
+            ['body' => 'string', 'approved' => 'int', 'subject' => 'string'],
+            $messageParameters,
+        );
 
         Environment::stopGateway($process);
 
-        Assert::same($GLOBALS['spam_judge_queries'][0]['params'], ['approved' => 0, 'msg' => 99]);
+        Assert::same($msgOptions['approved'], $expectedApproval);
+        Assert::same($messageParameters, ['<b>Buy now</b>', $expectedApproval, 'test']);
+        Assert::same($GLOBALS['spam_judge_queries'], []);
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][1], 'post');
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][6], 'Buy now');
-        Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'unapproved');
+        Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], $expectedAction);
     }
 
     public function logsConfidentSpamWithoutRestrictingWhenNoGroupConfigured(): void
@@ -193,7 +222,33 @@ final class ModerationTest
         Environment::stopGateway($process);
 
         Assert::same($GLOBALS['spam_judge_queries'], []);
-        Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'restricted');
+        Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'none');
+    }
+
+    public function checksPreviouslyConfiguredGroupBeforeRestrictingSpam(): void
+    {
+        Environment::reset();
+
+        [$process, $url] = Environment::startGateway('spam');
+
+        $GLOBALS['modSettings'] = [
+            'spam_judge_enabled'          => 1,
+            'spam_judge_gateway_url'      => $url,
+            'spam_judge_api_key'          => 'secret',
+            'spam_judge_restricted_group' => 2,
+        ];
+
+        $GLOBALS['smcFunc']['db_affected_rows'] = static fn(): int => 0;
+
+        (new Integration())->onRegister(['username' => 'bot', 'email' => 'bot@example.com'], [], 42);
+
+        Environment::stopGateway($process);
+
+        $query = $GLOBALS['spam_judge_queries'][0];
+        Assert::same(str_contains($query['query'], 'AND EXISTS ('), true);
+        Assert::same(str_contains($query['query'], 'min_posts = {int:min_posts}'), true);
+        Assert::same(str_contains($query['query'], 'id_group NOT IN ({array_int:excluded_groups})'), true);
+        Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'none');
     }
 
     public function failsOpenWhenGatewayConfigurationIsMissing(): void

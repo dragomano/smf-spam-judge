@@ -22,7 +22,7 @@ final class HooksTest
         Assert::same($GLOBALS['spam_judge_hooks'], [
             ['integrate_autoload', Integration::class . '::autoload#', false],
             ['integrate_post_register', Integration::class . '::onRegister#', false],
-            ['integrate_after_create_post', Integration::class . '::onPost#', false],
+            ['integrate_create_post', Integration::class . '::onPost#', false],
             ['integrate_admin_areas', Integration::class . '::adminAreas#', false],
         ]);
     }
@@ -90,7 +90,7 @@ final class HooksTest
 
         $GLOBALS['modSettings'] = ['spam_judge_enabled' => 1];
 
-        (new Integration())->onPost(['body' => 'message'], [], ['id' => 42]);
+        $this->checkPost('message');
 
         Assert::same($GLOBALS['spam_judge_inserts'], []);
         Assert::same($GLOBALS['spam_judge_errors'], []);
@@ -108,7 +108,7 @@ final class HooksTest
 
         $GLOBALS['user_info'] = ['posts' => 0];
 
-        (new Integration())->onPost(['body' => ''], [], ['id' => 42]);
+        $this->checkPost('');
 
         Assert::same($GLOBALS['spam_judge_inserts'], []);
         Assert::same($GLOBALS['spam_judge_errors'], []);
@@ -126,7 +126,7 @@ final class HooksTest
 
         $GLOBALS['user_info'] = ['posts' => 0];
 
-        (new Integration())->onPost(['body' => 'message'], [], ['id' => 42]);
+        $this->checkPost('message');
 
         Assert::same($GLOBALS['spam_judge_inserts'], []);
         Assert::count($GLOBALS['spam_judge_errors'], 1);
@@ -144,7 +144,7 @@ final class HooksTest
 
         $GLOBALS['user_info'] = ['posts' => 4];
 
-        (new Integration())->onPost(['body' => 'message'], [], ['id' => 42]);
+        $this->checkPost('message');
 
         Assert::same($GLOBALS['spam_judge_inserts'], []);
     }
@@ -186,10 +186,18 @@ final class HooksTest
 
         $GLOBALS['user_info'] = ['posts' => 4];
 
-        (new Integration())->onPost(['body' => 'message'], [], ['id' => 42]);
+        $this->checkPost('message');
 
         Environment::stopGateway($process);
 
         Assert::same($GLOBALS['spam_judge_inserts'], []);
+    }
+
+    private function checkPost(string $body): void
+    {
+        $msgOptions        = ['body' => $body, 'approved' => 1];
+        $messageParameters = [$body, 1];
+
+        (new Integration())->onPost($msgOptions, [], ['id' => 42], ['body' => 'string', 'approved' => 'int'], $messageParameters);
     }
 }

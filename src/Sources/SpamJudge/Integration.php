@@ -20,11 +20,16 @@ final class Integration
 {
 	private const NAME = 'Spam Judge';
 
+	private const RESTRICTABLE_GROUP_PARAMS = [
+		'min_posts'       => -1,
+		'excluded_groups' => [1, 2, 3],
+	];
+
 	public function hooks(): void
 	{
 		add_integration_function('integrate_autoload', self::class . '::autoload#', false);
 		add_integration_function('integrate_post_register', self::class . '::onRegister#', false);
-		add_integration_function('integrate_after_create_post', self::class . '::onPost#', false);
+		add_integration_function('integrate_create_post', self::class . '::onPost#', false);
 		add_integration_function('integrate_admin_areas', self::class . '::adminAreas#', false);
 	}
 
@@ -62,9 +67,7 @@ final class Integration
 
 		$action = 'none';
 
-		if ($verdict === 'spam'	&& $this->isSpamConfident($probabilities)) {
-			$this->restrictMember($memberID);
-
+		if ($verdict === 'spam' && $this->isSpamConfident($probabilities) && $this->restrictMember($memberID)) {
 			$action = 'restricted';
 		}
 
@@ -80,8 +83,13 @@ final class Integration
 		);
 	}
 
-	public function onPost(array $msgOptions, array $topicOptions, array $posterOptions): void
-	{
+	public function onPost(
+		array &$msgOptions,
+		array $topicOptions,
+		array $posterOptions,
+		array $messageColumns,
+		array &$messageParameters,
+	): void {
 		global $modSettings, $user_info;
 
 		if (
@@ -109,13 +117,21 @@ final class Integration
 
 		$verdict       = $result->verdict;
 		$probabilities = $result->probabilities;
+		$action        = 'none';
 
-		$action = 'none';
-
-		if ($verdict === 'spam' && $this->isSpamConfident($probabilities)) {
-			$this->unapproveMessage((int) $msgOptions['id']);
-
-			$action = 'unapproved';
+		if (
+			$verdict === 'spam'
+			&& ! empty($modSettings['postmod_active'])
+			&& ! empty($msgOptions['approved'])
+			&& $this->isSpamConfident($probabilities)
+		) {
+			// SMF has already built the INSERT values when this hook runs.
+			$approvedIndex = array_search('approved', array_keys($messageColumns), true);
+			if ($approvedIndex !== false) {
+				$msgOptions['approved'] = 0;
+				$messageParameters[$approvedIndex] = 0;
+				$action = 'unapproved';
+			}
 		}
 
 		$this->log(
@@ -359,39 +375,34 @@ final class Integration
 		return $confidence >= $threshold;
 	}
 
-	private function restrictMember(int $memberID): void
+	private function restrictMember(int $memberID): bool
 	{
 		global $smcFunc, $modSettings;
 
 		$groupID = (int) ($modSettings['spam_judge_restricted_group'] ?? 0);
 
-		if (empty($groupID))
-			return;
+		if ($groupID === 0) {
+			return false;
+		}
 
 		$smcFunc['db_query']('', '
 			UPDATE {db_prefix}members
 			SET id_group = {int:group}
-			WHERE id_member = {int:member}',
-			[
+			WHERE id_member = {int:member}
+				AND EXISTS (
+					SELECT 1
+					FROM {db_prefix}membergroups
+					WHERE id_group = {int:group}
+						AND min_posts = {int:min_posts}
+						AND id_group NOT IN ({array_int:excluded_groups})
+				)',
+			self::RESTRICTABLE_GROUP_PARAMS + [
 				'group'  => $groupID,
 				'member' => $memberID,
 			],
 		);
-	}
 
-	private function unapproveMessage(int $msgID): void
-	{
-		global $smcFunc;
-
-		$smcFunc['db_query']('', '
-			UPDATE {db_prefix}messages
-			SET approved = {int:approved}
-			WHERE id_msg = {int:msg}',
-			[
-				'approved' => 0,
-				'msg'      => $msgID,
-			],
-		);
+		return $smcFunc['db_affected_rows']() > 0;
 	}
 
 	private function log(
@@ -445,8 +456,10 @@ final class Integration
 		$query = $smcFunc['db_query']('', /** @lang text */ '
 			SELECT id_group, group_name
 			FROM {db_prefix}membergroups
-			WHERE id_group NOT IN (1, 3)
+			WHERE min_posts = {int:min_posts}
+				AND id_group NOT IN ({array_int:excluded_groups})
 			ORDER BY group_name',
+			self::RESTRICTABLE_GROUP_PARAMS,
 		);
 
 		while ($row = $smcFunc['db_fetch_assoc']($query)) {
