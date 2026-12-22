@@ -17,3 +17,5 @@ After installing, go to Admin -> Configuration -> Spam Judge -> Settings and fil
 
 [b]Disclaimer[/b]
 This mod calls a third-party AI service. Make sure this complies with your forum's privacy policy and applicable regulations (e.g. GDPR) before enabling it.
+
+[hr]This modification is licensed under the [url=https://github.com/dragomano/smf-spam-judge#BSD-3-Clause-1-ov-file]BSD-3-Clause[/url] License

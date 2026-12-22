@@ -1,6 +1,7 @@
 # Spam Judge
 
 [![SMF 2.1](https://img.shields.io/badge/SMF-2.1-ed6033.svg?style=flat)](https://github.com/SimpleMachines/SMF2.1)
+![PHP](https://img.shields.io/badge/PHP-^8.2-blue.svg?style=flat)
 ![License](https://img.shields.io/github/license/dragomano/smf-spam-judge)
 ![Hooks only: Yes](https://img.shields.io/badge/Hooks%20only-YES-blue)
 [![Coverage Status](https://coveralls.io/repos/github/dragomano/smf-spam-judge/badge.svg?branch=main)](https://coveralls.io/github/dragomano/smf-spam-judge?branch=main)
@@ -25,6 +26,7 @@ The gateway and model are not hard-coded. You can use a compatible endpoint prov
 ## Requirements
 
 - SMF 2.1.
+- PHP 8.2 or newer.
 - PHP extensions used by SMF and the mod, including cURL and `mbstring`.
 - An API gateway that accepts the request and returns one of the response shapes below (TypeSafe System One or OpenAI Decisions).
 

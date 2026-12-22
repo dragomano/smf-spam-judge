@@ -5,8 +5,6 @@
  * @author  Bugo
  * @copyright 2026 Bugo
  * @license https://opensource.org/licenses/BSD-3-Clause BSD
- *
- * @version 0.2
  */
 
 namespace Bugo\SpamJudge;
@@ -290,11 +288,14 @@ final class Integration
 		global $smcFunc;
 
 		$query = $smcFunc['db_query']('', "
-			SELECT *
+			SELECT
+				id_log, log_time, action_type, id_member, member_name, email_address,
+				ip, content_snippet, verdict, probabilities, action_taken
 			FROM {db_prefix}spam_judge_logs
-			ORDER BY $sort
+			ORDER BY {raw:sort}
 			LIMIT {int:start}, {int:items}",
 			[
+				'sort'  => $sort,
 				'start' => $start,
 				'items' => $items,
 			],
@@ -314,8 +315,12 @@ final class Integration
 	{
 		global $smcFunc;
 
-		$query = $smcFunc['db_query']('', /** @lang text */ 'SELECT COUNT(*) AS total FROM {db_prefix}spam_judge_logs');
-		$row   = $smcFunc['db_fetch_assoc']($query);
+		$query = $smcFunc['db_query']('', "
+			SELECT COUNT(*) AS total
+			FROM {db_prefix}spam_judge_logs"
+		);
+
+		$row = $smcFunc['db_fetch_assoc']($query);
 
 		$smcFunc['db_free_result']($query);
 

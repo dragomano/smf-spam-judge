@@ -5,8 +5,6 @@
  * @author  Bugo
  * @copyright 2026 Bugo
  * @license https://opensource.org/licenses/BSD-3-Clause BSD
- *
- * @version 0.2
  */
 
 namespace Bugo\SpamJudge;
