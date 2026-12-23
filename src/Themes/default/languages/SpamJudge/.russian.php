@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * Spam Judge - Russian language
+ *
+ * @license https://opensource.org/licenses/BSD-3-Clause BSD
+ */
+
 $txt['spam_judge_type']              = 'Тип';
 $txt['spam_judge_verdict']           = 'Вердикт';
 $txt['spam_judge_action']            = 'Действие';
@@ -8,17 +14,17 @@ $txt['spam_judge_action_restricted'] = 'ограничен';
 $txt['spam_judge_action_unapproved'] = 'неодобрено';
 $txt['spam_judge_no_items']          = 'Записей пока нет';
 
-$txt['spam_judge_enabled']          = 'Включить %s';
-$txt['spam_judge_api_type']         = 'Провайдер API';
-$txt['spam_judge_gateway_url']      = 'URL-адрес шлюза';
-$txt['spam_judge_api_key']          = 'API-ключ шлюза';
-$txt['spam_judge_model']            = 'Модель';
-$txt['spam_judge_spam_threshold']   = 'Порог уверенности в спаме (0–1)';
-$txt['spam_judge_check_first_post'] = 'Также проверять первые сообщения новых участников';
+$txt['spam_judge_enabled']               = 'Включить %s';
+$txt['spam_judge_api_type']              = 'Провайдер API';
+$txt['spam_judge_gateway_url']           = 'URL-адрес шлюза';
+$txt['spam_judge_api_key']               = 'API-ключ шлюза';
+$txt['spam_judge_model']                 = 'Модель';
+$txt['spam_judge_spam_threshold']        = 'Порог уверенности в спаме (0–1)';
+$txt['spam_judge_check_first_post']      = 'Также проверять первые сообщения новых участников';
 $txt['spam_judge_check_first_post_desc'] = 'Сообщения, распознанные как спам, попадают в очередь на одобрение независимо от настройки премодерации SMF.';
-$txt['spam_judge_post_threshold']   = 'Считать участника «новым» до этого числа сообщений';
-$txt['spam_judge_restricted_group'] = 'Ограничивающая группа для подозрительных аккаунтов';
-$txt['spam_judge_no_group']         = '— не выбрано, не ограничивать —';
+$txt['spam_judge_post_threshold']        = 'Считать участника «новым» до этого числа сообщений';
+$txt['spam_judge_restricted_group']      = 'Ограничивающая группа для подозрительных аккаунтов';
+$txt['spam_judge_no_group']              = '— не выбрано, не ограничивать —';
 
 $txt['spam_judge_error_missing_config']        = 'не задан URL шлюза или API-ключ.';
 $txt['spam_judge_error_encode']                = 'не удалось преобразовать запрос в JSON.';

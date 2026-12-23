@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * @package Spam Judge
+ * @author  Bugo
+ * @copyright 2026 Bugo
+ * @license https://opensource.org/licenses/BSD-3-Clause BSD
+ */
+
 global $user_info, $smcFunc;
 
 if (file_exists(dirname(__FILE__) . '/SSI.php') && ! defined('SMF')) {
