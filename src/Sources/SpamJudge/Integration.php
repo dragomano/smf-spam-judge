@@ -25,12 +25,59 @@ final class Integration
 		'excluded_groups' => [1, 2, 3],
 	];
 
+	private bool $queueOnlyModeration = false;
+
 	public function hooks(): void
 	{
+		global $modSettings;
+
+		$this->queueOnlyModeration = empty($modSettings['postmod_active'])
+			&& ($this->checksPosts() || $this->hasPendingPosts());
+
+		// Keep SMF's visibility filters and moderation queue available for this request.
+		if ($this->queueOnlyModeration) {
+			$modSettings['postmod_active'] = true;
+
+			add_integration_function('integrate_post_start', self::class . '::preparePosting#', false);
+			add_integration_function('integrate_post2_start', self::class . '::preparePosting#', false);
+			add_integration_function('integrate_manage_permissions', self::class . '::showSavedModerationSetting#', false);
+		}
+
 		add_integration_function('integrate_autoload', self::class . '::autoload#', false);
 		add_integration_function('integrate_post_register', self::class . '::onRegister#', false);
 		add_integration_function('integrate_create_post', self::class . '::onPost#', false);
 		add_integration_function('integrate_admin_areas', self::class . '::adminAreas#', false);
+	}
+
+	public function preparePosting(): void
+	{
+		global $user_info;
+
+		if (! $this->queueOnlyModeration)
+			return;
+
+		// These permissions only allow posting under SMF's normal premoderation rules.
+		$user_info['permissions'] = array_diff($user_info['permissions'], [
+			'post_unapproved_topics',
+			'post_unapproved_replies_own',
+			'post_unapproved_replies_any',
+			'post_unapproved_attachments',
+		]);
+
+		// Moderators' new posts use normal approval even when SMF's form omits this field.
+		if (! isset($_REQUEST['msg'])) {
+			$_REQUEST['approve'] = 1;
+		}
+	}
+
+	public function showSavedModerationSetting(): void
+	{
+		global $modSettings;
+
+		// The permissions screen uses this value to decide whether to approve the entire queue.
+		if ($this->queueOnlyModeration && ($_REQUEST['sa'] ?? '') === 'postmod' && allowedTo('manage_permissions')) {
+			$modSettings['postmod_active'] = false;
+		}
 	}
 
 	public function autoload(array &$classMap): void
@@ -93,8 +140,7 @@ final class Integration
 		global $modSettings, $user_info;
 
 		if (
-			empty($modSettings['spam_judge_enabled'])
-			|| empty($modSettings['spam_judge_check_first_post'])
+			! $this->checksPosts()
 			|| ! empty($user_info['is_admin'])
 			|| ! empty($user_info['is_mod'])
 		)
@@ -121,7 +167,6 @@ final class Integration
 
 		if (
 			$verdict === 'spam'
-			&& ! empty($modSettings['postmod_active'])
 			&& ! empty($msgOptions['approved'])
 			&& $this->isSpamConfident($probabilities)
 		) {
@@ -341,6 +386,32 @@ final class Integration
 		$smcFunc['db_free_result']($query);
 
 		return (int) $row['total'];
+	}
+
+	private function checksPosts(): bool
+	{
+		global $modSettings;
+
+		return ! empty($modSettings['spam_judge_enabled']) && ! empty($modSettings['spam_judge_check_first_post']);
+	}
+
+	private function hasPendingPosts(): bool
+	{
+		global $smcFunc;
+
+		$query = $smcFunc['db_query']('', '
+			SELECT id_msg
+			FROM {db_prefix}approval_queue
+			WHERE id_attach = {int:no_attachment}
+			LIMIT 1',
+			['no_attachment' => 0],
+		);
+
+		$hasPendingPosts = ! empty($smcFunc['db_fetch_assoc']($query));
+
+		$smcFunc['db_free_result']($query);
+
+		return $hasPendingPosts;
 	}
 
 	private function classify(string $content): ?Result

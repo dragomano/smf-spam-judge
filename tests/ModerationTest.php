@@ -158,9 +158,10 @@ final class ModerationTest
     }
 
     #[DataSet(['spam', 1, 1, 0, 'unapproved'], 'spam held before insert')]
-    #[DataSet(['spam', 0, 1, 1, 'none'], 'post moderation disabled')]
+    #[DataSet(['spam', 0, 1, 0, 'unapproved'], 'spam held with SMF post moderation disabled')]
     #[DataSet(['spam', 1, 0, 0, 'none'], 'already held by SMF')]
     #[DataSet(['ham', 1, 1, 1, 'none'], 'ham stays approved')]
+    #[DataSet(['ham', 0, 1, 1, 'none'], 'ham leaves SMF post moderation disabled')]
     public function appliesPostModerationBeforeInsert(
         string $verdict,
         int $postModeration,
@@ -197,6 +198,7 @@ final class ModerationTest
         Environment::stopGateway($process);
 
         Assert::same($msgOptions['approved'], $expectedApproval);
+        Assert::same($GLOBALS['modSettings']['postmod_active'], $postModeration);
         Assert::same($messageParameters, ['<b>Buy now</b>', $expectedApproval, 'test']);
         Assert::same($GLOBALS['spam_judge_queries'], []);
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][1], 'post');
