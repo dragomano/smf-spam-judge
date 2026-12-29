@@ -47,11 +47,40 @@ final class HooksTest
         Assert::same($GLOBALS['spam_judge_queries'], []);
         Assert::same(array_values($GLOBALS['user_info']['permissions']), ['post_new', 'approve_posts']);
         Assert::same($_REQUEST['approve'], 1);
-        Assert::same(array_slice($GLOBALS['spam_judge_hooks'], 0, 3), [
+        Assert::same(array_slice($GLOBALS['spam_judge_hooks'], 0, 4), [
+            ['integrate_warn_permissions', Integration::class . '::markWarningModeration#', false],
             ['integrate_post_start', Integration::class . '::preparePosting#', false],
             ['integrate_post2_start', Integration::class . '::preparePosting#', false],
             ['integrate_manage_permissions', Integration::class . '::showSavedModerationSetting#', false],
         ]);
+    }
+
+    public function preservesPremoderationAssignedBySmfForWarnings(): void
+    {
+        Environment::reset();
+
+        $GLOBALS['modSettings'] = [
+            'postmod_active'              => false,
+            'spam_judge_enabled'          => 1,
+            'spam_judge_check_first_post' => 1,
+        ];
+
+        $permissions = [
+            'post_unapproved_topics',
+            'post_unapproved_replies_own',
+            'post_unapproved_replies_any',
+            'post_unapproved_attachments',
+        ];
+
+        $GLOBALS['user_info']['permissions'] = $permissions;
+
+        $integration = new Integration();
+        $integration->hooks();
+        $integration->markWarningModeration();
+        $integration->preparePosting();
+
+        Assert::same($GLOBALS['user_info']['permissions'], $permissions);
+        Assert::same($_REQUEST, []);
     }
 
     public function keepsAlreadyHeldPostsHiddenAfterDisablingTheSpamCheck(): void

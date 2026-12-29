@@ -29,6 +29,8 @@ final class Integration
 
 	private bool $queueOnlyModeration = false;
 
+	private bool $warningModeration = false;
+
 	public function hooks(): void
 	{
 		global $modSettings;
@@ -40,6 +42,7 @@ final class Integration
 		if ($this->queueOnlyModeration) {
 			$modSettings['postmod_active'] = true;
 
+			add_integration_function('integrate_warn_permissions', self::class . '::markWarningModeration#', false);
 			add_integration_function('integrate_post_start', self::class . '::preparePosting#', false);
 			add_integration_function('integrate_post2_start', self::class . '::preparePosting#', false);
 			add_integration_function('integrate_manage_permissions', self::class . '::showSavedModerationSetting#', false);
@@ -51,11 +54,20 @@ final class Integration
 		add_integration_function('integrate_admin_areas', self::class . '::adminAreas#', false);
 	}
 
+	public function markWarningModeration(): void
+	{
+		$this->warningModeration = true;
+	}
+
 	public function preparePosting(): void
 	{
 		global $user_info;
 
 		if (! $this->queueOnlyModeration)
+			return;
+
+		// The ban check may have revoked posting rights after loading permissions.
+		if ($this->warningModeration && ! isset($_SESSION['ban']['cannot_post']))
 			return;
 
 		// These permissions only allow posting under SMF's normal premoderation rules.
