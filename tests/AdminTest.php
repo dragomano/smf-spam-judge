@@ -225,7 +225,10 @@ final class AdminTest
         Assert::same($list['base_href'], 'https://example.test/index.php?action=admin;area=spamjudge;sa=logs');
         Assert::same($list['default_sort_col'], 'time');
         Assert::same(array_keys($list['columns']), ['time', 'type', 'member', 'verdict', 'action']);
-        Assert::same($list['columns']['type']['data']['db'], 'action_type');
+        $renderType = $list['columns']['type']['data']['function'];
+        Assert::same($renderType(['action_type' => 'post']), 'Message');
+        Assert::same($renderType(['action_type' => 'registration']), 'Registration');
+        Assert::same($renderType(['action_type' => '<legacy>']), '&lt;legacy&gt;');
         Assert::same(is_callable($list['columns']['member']['data']['function']), true);
         Assert::same(is_callable($list['get_items']['function']), true);
         Assert::same(is_callable($list['get_count']['function']), true);

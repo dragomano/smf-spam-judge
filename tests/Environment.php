@@ -116,6 +116,8 @@ namespace Tests {
 				'spam_judge_no_items'                    => 'No items',
 				'date'                                   => 'Date',
 				'spam_judge_type'                        => 'Type',
+				'message'                                => 'Message',
+				'registration_center'                    => 'Registration',
 				'who_member'                             => 'Member',
 				'spam_judge_verdict'                     => 'Verdict',
 				'spam_judge_action'                      => 'Action',

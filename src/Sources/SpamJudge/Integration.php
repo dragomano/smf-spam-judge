@@ -299,6 +299,11 @@ final class Integration
 
 		$context['page_title'] = $txt['logs'];
 
+		$typeLabels = [
+			'post'         => $txt['message'],
+			'registration' => $txt['registration_center'],
+		];
+
 		$actionLabels = [
 			'none'       => $txt['spam_judge_action_none'],
 			'restricted' => $txt['spam_judge_action_restricted'],
@@ -324,7 +329,9 @@ final class Integration
 				],
 				'type' => [
 					'header' => ['value' => $txt['spam_judge_type']],
-					'data'   => ['db' => 'action_type'],
+					'data'   => [
+						'function' => static fn($row) => $typeLabels[$row['action_type']] ?? htmlspecialchars($row['action_type']),
+					],
 				],
 				'member' => [
 					'header' => ['value' => $txt['who_member']],
