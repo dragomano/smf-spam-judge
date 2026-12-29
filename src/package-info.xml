@@ -21,10 +21,7 @@
 	</install>
 
 	<uninstall for="2.1.*">
-		<hook hook="integrate_pre_load" function="Bugo\SpamJudge\Integration::hooks#" file="$sourcedir/SpamJudge/Integration.php" reverse="true" />
-
-		<remove-dir name="$sourcedir/SpamJudge" />
-		<remove-dir name="$languagedir/SpamJudge" />
+		<code type="file">uninstall.php</code>
 
 		<redirect url="?action=admin;area=packages;sa=browse" timeout="1000" />
 	</uninstall>
