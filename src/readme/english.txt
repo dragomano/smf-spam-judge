@@ -2,6 +2,9 @@
 
 A standalone SMF mod that classifies new registrations and first posts using a typed decision model (such as Jev/TypeSafe, or any similar classification model that may appear later) via an API gateway of your choice (Vercel AI Gateway, OpenRouter, Cloudflare Workers AI, etc). The model and gateway are fully configurable, so you can switch to a different provider or model at any time without reinstalling the mod.
 
+[b]Requirements[/b]
+Spam Judge requires PHP 8.2 or later.
+
 [b]Features[/b]
 [list]
 [*] Classifies registration data and first posts as ham / spam / review
