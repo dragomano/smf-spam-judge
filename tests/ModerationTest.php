@@ -79,18 +79,26 @@ final class ModerationTest
             'spam_judge_spam_threshold'   => 0.95,
         ];
 
+        $GLOBALS['spam_judge_db_rows']          = [['id_group' => 7]];
         $GLOBALS['smcFunc']['db_affected_rows'] = static fn(): int => 1;
 
         (new Integration())->onRegister(['username' => 'bot', 'email' => 'bot@example.com'], [], 42);
 
         Environment::stopGateway($process);
 
-        Assert::same($GLOBALS['spam_judge_queries'][0]['params'], [
+        $queries = $GLOBALS['spam_judge_queries'];
+
+        Assert::count($queries, 2);
+        Assert::same(str_starts_with(ltrim($queries[0]['query']), 'SELECT id_group'), true);
+        Assert::same($queries[0]['params'], [
             'min_posts'       => -1,
             'excluded_groups' => [1, 2, 3],
             'group'           => 7,
-            'member'          => 42,
         ]);
+
+        Assert::same(str_starts_with(ltrim($queries[1]['query']), 'UPDATE {db_prefix}members'), true);
+        Assert::same($queries[1]['params'], ['group' => 7, 'member' => 42]);
+        Assert::same($GLOBALS['spam_judge_db_frees'], [true]);
 
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][1], 'registration');
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'restricted');
@@ -240,16 +248,22 @@ final class ModerationTest
             'spam_judge_restricted_group' => 2,
         ];
 
-        $GLOBALS['smcFunc']['db_affected_rows'] = static fn(): int => 0;
-
         (new Integration())->onRegister(['username' => 'bot', 'email' => 'bot@example.com'], [], 42);
 
         Environment::stopGateway($process);
 
-        $query = $GLOBALS['spam_judge_queries'][0];
-        Assert::same(str_contains($query['query'], 'AND EXISTS ('), true);
+        $queries = $GLOBALS['spam_judge_queries'];
+
+        Assert::count($queries, 1);
+
+        $query = $queries[0];
+
+        Assert::same(str_starts_with(ltrim($query['query']), 'SELECT id_group'), true);
+        Assert::same(str_contains($query['query'], 'WHERE id_group = {int:group}'), true);
         Assert::same(str_contains($query['query'], 'min_posts = {int:min_posts}'), true);
         Assert::same(str_contains($query['query'], 'id_group NOT IN ({array_int:excluded_groups})'), true);
+        Assert::same($query['params']['group'], 2);
+        Assert::same($GLOBALS['spam_judge_db_frees'], [true]);
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'none');
     }
 

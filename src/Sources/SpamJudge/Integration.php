@@ -471,18 +471,32 @@ final class Integration
 			return false;
 		}
 
+		$query = $smcFunc['db_query']('', '
+			SELECT id_group
+			FROM {db_prefix}membergroups
+			WHERE id_group = {int:group}
+				AND min_posts = {int:min_posts}
+				AND id_group NOT IN ({array_int:excluded_groups})',
+			self::RESTRICTABLE_GROUP_PARAMS + ['group' => $groupID],
+		);
+
+		if ($query === false) {
+			return false;
+		}
+
+		$group = $smcFunc['db_fetch_assoc']($query);
+
+		$smcFunc['db_free_result']($query);
+
+		if (! $group) {
+			return false;
+		}
+
 		$smcFunc['db_query']('', '
 			UPDATE {db_prefix}members
 			SET id_group = {int:group}
-			WHERE id_member = {int:member}
-				AND EXISTS (
-					SELECT 1
-					FROM {db_prefix}membergroups
-					WHERE id_group = {int:group}
-						AND min_posts = {int:min_posts}
-						AND id_group NOT IN ({array_int:excluded_groups})
-				)',
-			self::RESTRICTABLE_GROUP_PARAMS + [
+			WHERE id_member = {int:member}',
+			[
 				'group'  => $groupID,
 				'member' => $memberID,
 			],
