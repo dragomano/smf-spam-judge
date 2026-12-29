@@ -9,6 +9,7 @@
 	<install for="2.1.*">
 		<readme parsebbc="true" lang="english" type="file">readme/english.txt</readme>
 		<readme parsebbc="true" lang="russian" type="file">readme/russian.txt</readme>
+		<license type="file" parsebbc="false">LICENSE</license>
 
 		<hook hook="integrate_pre_load" function="Bugo\SpamJudge\Integration::hooks#" file="$sourcedir/SpamJudge/Integration.php" />
 
