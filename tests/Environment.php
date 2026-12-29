@@ -17,6 +17,13 @@ namespace {
 		}
 	}
 
+	if (! function_exists('allowedTo')) {
+		function allowedTo(string $permission): bool
+		{
+			return in_array($permission, $GLOBALS['user_info']['permissions'] ?? [], true);
+		}
+	}
+
 	if (! function_exists('loadLanguage')) {
 		function loadLanguage(string $language): void
 		{

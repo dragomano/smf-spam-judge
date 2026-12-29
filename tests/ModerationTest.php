@@ -267,6 +267,45 @@ final class ModerationTest
         Assert::same($GLOBALS['spam_judge_inserts'][0][3][9], 'none');
     }
 
+    public function logsSpamWithoutRestrictingWhenGroupLookupFails(): void
+    {
+        Environment::reset();
+
+        [$process, $url] = Environment::startGateway('spam');
+
+        $GLOBALS['modSettings'] = [
+            'spam_judge_enabled'          => 1,
+            'spam_judge_gateway_url'      => $url,
+            'spam_judge_api_key'          => 'secret',
+            'spam_judge_restricted_group' => 7,
+        ];
+
+        $recordQuery = $GLOBALS['smcFunc']['db_query'];
+
+        $GLOBALS['smcFunc']['db_query'] = static function (string $identifier, string $query, array $params) use ($recordQuery): false {
+            $recordQuery($identifier, $query, $params);
+
+            return false;
+        };
+
+        try {
+            (new Integration())->onRegister(['username' => 'bot', 'email' => 'bot@example.com'], [], 42);
+        } finally {
+            Environment::stopGateway($process);
+        }
+
+        $queries = $GLOBALS['spam_judge_queries'];
+
+        Assert::count($queries, 1);
+        Assert::same(str_contains($queries[0]['query'], 'FROM {db_prefix}membergroups'), true);
+        Assert::same($GLOBALS['spam_judge_db_frees'], []);
+
+        $insertedLog = $GLOBALS['spam_judge_inserts'][0][3];
+
+        Assert::same($insertedLog[7], 'spam');
+        Assert::same($insertedLog[9], 'none');
+    }
+
     public function failsOpenWhenGatewayConfigurationIsMissing(): void
     {
         Environment::reset();

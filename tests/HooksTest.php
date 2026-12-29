@@ -7,6 +7,7 @@ namespace Tests;
 use Bugo\SpamJudge\Integration;
 use Testo\Assert;
 use Testo\Codecov\Covers;
+use Testo\Data\DataSet;
 use Testo\Test;
 
 #[Test]
@@ -81,6 +82,58 @@ final class HooksTest
 
         Assert::same($GLOBALS['user_info']['permissions'], $permissions);
         Assert::same($_REQUEST, []);
+    }
+
+    public function leavesPostingRulesIntactWhenSmfModerationIsEnabled(): void
+    {
+        Environment::reset();
+
+        $GLOBALS['modSettings']['postmod_active'] = true;
+
+        $permissions = ['post_unapproved_topics', 'approve_posts'];
+
+        $GLOBALS['user_info']['permissions'] = $permissions;
+
+        $_REQUEST = ['approve' => 0];
+
+        $integration = new Integration();
+        $integration->hooks();
+        $integration->preparePosting();
+
+        Assert::same($GLOBALS['user_info']['permissions'], $permissions);
+        Assert::same($_REQUEST, ['approve' => 0]);
+    }
+
+    #[DataSet([false, 'postmod', true, false], 'show the saved setting to permission managers')]
+    #[DataSet([false, 'postmod', false, true], 'keep moderation active without permission')]
+    #[DataSet([false, 'index', true, true], 'keep moderation active on other screens')]
+    #[DataSet([true, 'postmod', true, true], 'preserve enabled SMF moderation')]
+    public function showsSavedModerationSettingOnThePermissionsScreen(
+        bool $savedModeration,
+        string $action,
+        bool $canManagePermissions,
+        bool $expectedModeration,
+    ): void {
+        Environment::reset();
+
+        $GLOBALS['modSettings'] = [
+            'postmod_active'              => $savedModeration,
+            'spam_judge_enabled'          => 1,
+            'spam_judge_check_first_post' => 1,
+        ];
+
+        $GLOBALS['user_info']['permissions'] = $canManagePermissions ? ['manage_permissions'] : [];
+
+        $_REQUEST = ['sa' => $action];
+
+        $integration = new Integration();
+        $integration->hooks();
+
+        Assert::same($GLOBALS['modSettings']['postmod_active'], true);
+
+        $integration->showSavedModerationSetting();
+
+        Assert::same($GLOBALS['modSettings']['postmod_active'], $expectedModeration);
     }
 
     public function keepsAlreadyHeldPostsHiddenAfterDisablingTheSpamCheck(): void
