@@ -13,8 +13,8 @@
 
 		<hook hook="integrate_pre_load" function="Bugo\SpamJudge\Integration::hooks#" file="$sourcedir/SpamJudge/Integration.php" />
 
-		<require-dir name="Sources" destination="$boarddir" />
-		<require-dir name="Themes" destination="$boarddir" />
+		<require-dir name="Sources/SpamJudge" destination="$sourcedir" />
+		<require-dir name="Themes/default/languages/SpamJudge" destination="$languagedir" />
 
 		<database>database.php</database>
 
