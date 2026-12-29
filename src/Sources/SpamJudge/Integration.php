@@ -142,7 +142,7 @@ final class Integration
 
 		$memberID = $posterOptions['id'] ?? 0;
 
-		if (empty($memberID) || $user_info['posts'] > (int) $modSettings['spam_judge_post_threshold'])
+		if (empty($memberID) || $user_info['posts'] > (int) ($modSettings['spam_judge_post_threshold'] ?? 0))
 			return;
 
 		$content = strip_tags($msgOptions['body'] ?? '');
