@@ -20,6 +20,8 @@ final class Integration
 {
 	private const NAME = 'Spam Judge';
 
+	private const GLOBAL_MODERATOR_GROUP = 2;
+
 	private const RESTRICTABLE_GROUP_PARAMS = [
 		'min_posts'       => -1,
 		'excluded_groups' => [1, 2, 3],
@@ -89,11 +91,7 @@ final class Integration
 	{
 		global $modSettings, $user_info;
 
-		if (
-			empty($modSettings['spam_judge_enabled'])
-			|| ! empty($user_info['is_admin'])
-			|| ! empty($user_info['is_mod'])
-		)
+		if (empty($modSettings['spam_judge_enabled']) || $this->isForumStaff())
 			return;
 
 		if (empty($memberID))
@@ -139,11 +137,7 @@ final class Integration
 	): void {
 		global $modSettings, $user_info;
 
-		if (
-			! $this->checksPosts()
-			|| ! empty($user_info['is_admin'])
-			|| ! empty($user_info['is_mod'])
-		)
+		if (! $this->checksPosts() || $this->isForumStaff())
 			return;
 
 		$memberID = $posterOptions['id'] ?? 0;
@@ -393,6 +387,15 @@ final class Integration
 		global $modSettings;
 
 		return ! empty($modSettings['spam_judge_enabled']) && ! empty($modSettings['spam_judge_check_first_post']);
+	}
+
+	private function isForumStaff(): bool
+	{
+		global $user_info;
+
+		return ! empty($user_info['is_admin'])
+			|| ! empty($user_info['is_mod'])
+			|| in_array(self::GLOBAL_MODERATOR_GROUP, $user_info['groups'] ?? [], true);
 	}
 
 	private function hasPendingPosts(): bool

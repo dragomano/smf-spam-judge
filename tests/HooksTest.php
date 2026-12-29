@@ -112,6 +112,32 @@ final class HooksTest
         Assert::same($GLOBALS['spam_judge_inserts'], []);
     }
 
+    public function skipsPostsAndRegistrationsForGlobalModeratorsOutsideTheirBoards(): void
+    {
+        Environment::reset();
+
+        $GLOBALS['modSettings'] = [
+            'spam_judge_enabled'          => 1,
+            'spam_judge_check_first_post' => 1,
+            'spam_judge_post_threshold'   => 1,
+        ];
+
+        $GLOBALS['user_info'] = [
+            'groups'   => [0, 2],
+            'is_admin' => false,
+            'is_mod'   => false,
+            'posts'    => 0,
+        ];
+
+        (new Integration())->onRegister(['username' => 'new-member'], [], 42);
+
+        $this->checkPost('message');
+
+        Assert::same($GLOBALS['spam_judge_languages'], []);
+        Assert::same($GLOBALS['spam_judge_errors'], []);
+        Assert::same($GLOBALS['spam_judge_inserts'], []);
+    }
+
     public function skipsRegistrationWithoutMemberID(): void
     {
         Environment::reset();
