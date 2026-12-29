@@ -38,7 +38,7 @@ final class Integration
 		$this->queueOnlyModeration = empty($modSettings['postmod_active'])
 			&& ($this->checksPosts() || $this->hasPendingPosts());
 
-		// Keep SMF's visibility filters and moderation queue available for this request.
+		// Enable post visibility filters and the queue for this request only.
 		if ($this->queueOnlyModeration) {
 			$modSettings['postmod_active'] = true;
 
@@ -66,11 +66,11 @@ final class Integration
 		if (! $this->queueOnlyModeration)
 			return;
 
-		// The ban check may have revoked posting rights after loading permissions.
+		// A ban can revoke posting rights after permissions load.
 		if ($this->warningModeration && ! isset($_SESSION['ban']['cannot_post']))
 			return;
 
-		// These permissions only allow posting under SMF's normal premoderation rules.
+		// Drop posting permissions tied to group-based premoderation.
 		$user_info['permissions'] = array_diff($user_info['permissions'], [
 			'post_unapproved_topics',
 			'post_unapproved_replies_own',
@@ -78,7 +78,7 @@ final class Integration
 			'post_unapproved_attachments',
 		]);
 
-		// Moderators' new posts use normal approval even when SMF's form omits this field.
+		// The moderator form can omit the approval field for new posts.
 		if (! isset($_REQUEST['msg'])) {
 			$_REQUEST['approve'] = 1;
 		}
@@ -88,7 +88,7 @@ final class Integration
 	{
 		global $modSettings;
 
-		// The permissions screen uses this value to decide whether to approve the entire queue.
+		// Show the saved setting to avoid approving the queue on save.
 		if ($this->queueOnlyModeration && ($_REQUEST['sa'] ?? '') === 'postmod' && allowedTo('manage_permissions')) {
 			$modSettings['postmod_active'] = false;
 		}

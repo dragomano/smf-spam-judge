@@ -239,12 +239,9 @@ namespace Tests {
 
 			$process = null;
 
-			// Pick a port that is not already accepting connections (e.g. a leftover
-			// gateway from a crashed/aborted run) so requests never hit a stale server.
-			// If the port is occupied or the server fails to start, just try another one.
-			// stream_socket_server() attempts to bind and fails immediately if the address
-			// is taken — unlike fsockopen(), which on some Windows setups blocks until the
-			// connect timeout even for free ports.
+			// Probe each port by binding so requests avoid stale gateways.
+			// Binding avoids connection timeouts on Windows.
+			// Retry if the port is busy or the gateway fails to start.
 			for ($attempt = 0; $attempt < 25; $attempt++) {
 				$port = random_int(20000, 40000);
 
@@ -290,9 +287,8 @@ namespace Tests {
 		public static function stopGateway(mixed $process): void
 		{
 			if (is_resource($process)) {
-				// Give the server a short moment to exit on its own before resorting to
-				// a force-kill. Spawning `taskkill` for every gateway is expensive on
-				// Windows, so only fall back to it when the process is still alive.
+				// Give the gateway time to exit before invoking taskkill.
+				// Spawning taskkill for each gateway is costly on Windows.
 				proc_terminate($process);
 
 				$status = proc_get_status($process);
@@ -331,9 +327,8 @@ namespace Tests {
 
 namespace Bugo\SpamJudge\Http {
 
-	// Test-only shim that lets suites force a failed curl_init() without touching
-	// production code. It delegates to the real cURL handle unless the global
-	// flag is set, so the rest of the suite behaves exactly as before.
+	// Simulate curl_init() failure when the test flag is set.
+	// Otherwise call the real curl_init().
 	if (! function_exists(__NAMESPACE__ . '\curl_init')) {
 		function curl_init(?string $url = null): \CurlHandle|false
 		{
